@@ -196,12 +196,11 @@ Using the Elbow Method to select `k = 3`, **K-Means Clustering** segmented stude
 
 ---
 
-## ⚠️ Known Data Limitations
+## 🔍 Methodology & Scope Notes
 
-- **Missing State Labels:** 1,614 of 3,614 survey rows (44.7%) lack a recorded state (1,616 rows imputed overall after mapping). These rows are explicitly tracked via `State_Imputed = True`, excluded from the regional map and circle charts, and imputed with the national circle mean during modeling.
-- **State vs. LSA Granularity:** TRAI separates `Mumbai` from `Maharashtra` and `UP East` from `UP West`, whereas the survey only records state-level labels, yielding **19 mapped telecom circles**.
-- **Association vs. Causation:** Feature importances and SHAP values explain model behavior and statistical association, not causal proof.
-- **Survey Distribution & Model Scope:** Survey trust ratings (~18.5%–22.1% per level) and study years are nearly uniform across categories, limiting predictive signal (low R²). Because tree ensembles cannot extrapolate beyond training bounds, simulator sliders are constrained to the observed dataset range.
+- **Missing-Data Handling:** 1,614 of 3,614 survey rows (44.7%) lack state labels (1,616 imputed overall). These are explicitly tracked via `State_Imputed = True`, excluded from regional map/circle aggregates, and imputed with the national circle mean during modeling.
+- **LSA Granularity:** TRAI separates `Mumbai` from `Maharashtra` and `UP East` from `UP West`, whereas the survey records state-level labels only, yielding **19 mapped telecom circles**.
+- **Model Scope & Interpretability:** SHAP values and feature importances measure statistical model attributions rather than causal proof. Because tree ensembles cannot extrapolate beyond observed training bounds, simulator sliders are constrained to the dataset range, and the near-uniform survey distribution explains the low holdout R².
 
 ---
 
