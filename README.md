@@ -118,5 +118,92 @@ socio-digital-decoupling-india/
 |-- LICENSE
 |-- README.md
 |-- requirements.txt
+```
 
-Licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- **Python 3.9+** (3.11 recommended) and **pip**
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/kyukoten/socio-digital-decoupling-india.git](https://github.com/kyukoten/socio-digital-decoupling-india.git)
+cd socio-digital-decoupling-india
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Run the Dashboard
+```bash
+streamlit run app.py
+```
+
+### 4. Run ETL, Offline ML Analysis & Unit Tests
+```bash
+python scripts/data_integration.py
+python scripts/ml_model_shap.py
+python -m pytest -v
+```
+
+*(Note: The processed CSV datasets are already included in `data/`. To re-harvest fresh telecom records from `data.gov.in`, set your API key via `export DATA_GOV_API_KEY="your_key"` on Linux/macOS or `$env:DATA_GOV_API_KEY="your_key"` in Windows PowerShell, then run `python scripts/data_harvester.py`.)*
+
+### 5. Run with Docker
+```bash
+docker build -t india-ai-auditor .
+docker run -p 8501:8501 india-ai-auditor
+```
+
+---
+
+## 🧠 Key Algorithms, EDA & Empirical Findings
+
+### 1. Multimodal Data Fusion (ETL Architecture)
+1. **The Human Layer (`Students.csv`):** Survey responses from 3,614 Indian college students detailing AI tool preferences, daily usage hours, primary device, trust in AI, and self-reported grade impact. *(Raw dataset available on [Kaggle](https://www.kaggle.com/datasets/rakeshkapilavai/ai-tool-usage-by-indian-college-students-2025)).*
+2. **The Physical Layer (`TRAI_Lean_Data_2025.csv`):** ~24,000 telecom speed records across 12 months of 2025 pulled from `api.data.gov.in`.
+3. **The Bridge (`Integrated_AI_Auditor_Data.csv`):** Maps normalized state names to 19 TRAI Telecom Circles, flags unmapped/missing states in `State_Imputed`, and computes `Infrastructure_Efficiency = Avg_Regional_Speed_Mbps * Subjective_Access_Score`.
+
+**Exploratory Data Analysis (State Usage & Regional Speed vs. Trust)**
+Across the 3,614 surveyed students, primary device counts are led by **Laptop (1,336)**, followed by **Tablet (1,192)** and **Mobile (1,086)**. Regional TRAI circle averages range widely—from **32.79 Mbps** (West Bengal) and **29.50 Mbps** (Bihar) down to under **7 Mbps** in lower-speed circles.
+
+![State Tool Heatmap](assets/state_tool_heatmap.png)
+
+![Trust vs Regional Speed](assets/trust_vs_speed.png)
+
+### 2. Model Evaluation & Explainable AI (SHAP Feature Attribution)
+A **Random Forest Regressor** (`n_estimators=100, max_depth=5`) was evaluated on an 80/20 holdout split:
+- **Offline 7-feature model (`scripts/ml_model_shap.py`):** R² = `0.0318`, MAE = `1.9611`, RMSE = `2.3224`.
+- **Interactive 3-feature simulator (`app.py`, `min_samples_leaf=10`):** Holdout R² = `0.013`.
+- **Correlation check:** Regional speed vs. reported grade impact showed near-zero linear correlation (`r = -0.028`), while daily AI usage hours had the highest positive linear correlation (`r = +0.057`).
+
+**TreeSHAP** quantifies each feature's directional contribution inside the fitted tree model (statistical attribution rather than causal proof), showing that raw regional speed alone does not predict self-reported grades strongly in this dataset.
+
+![SHAP Feature Attribution](assets/shap_causal_inference.png)
+
+### 3. Unsupervised Clustering (K-Means Segmentation)
+Using the Elbow Method to select `k = 3`, **K-Means Clustering** segmented students across four standardized features (`Avg_Regional_Speed_Mbps`, `Daily_Usage_Hours`, `Trust_in_AI_Tools`, `Impact_on_Grades`) into deterministic speed-ordered clusters:
+- **High-Speed Cluster:** Avg speed `28.97 Mbps`, usage `2.63 hrs/day`, trust `2.91`, mean grade impact `-0.12`.
+- **Low-Speed Cluster (Heavy Usage):** Avg speed `13.13 Mbps`, usage `3.56 hrs/day`, trust `2.96`, mean grade impact `+0.44`.
+- **Mid-Speed Cluster (Light Usage):** Avg speed `13.25 Mbps`, usage `1.46 hrs/day`, trust `3.11`, mean grade impact `-0.44`.
+
+| Elbow Method (`k = 3`) | K-Means Cluster Scatter Plot |
+| :---: | :---: |
+| ![Elbow Method](assets/elbow_method.png) | ![Cluster Archetypes](assets/cluster_archetypes.png) |
+
+---
+
+## ⚠️ Known Data Limitations
+
+- **Missing State Labels:** 1,614 of 3,614 survey rows (44.7%) lack a recorded state (1,616 rows imputed overall after mapping). These rows are explicitly tracked via `State_Imputed = True`, excluded from the regional map and circle charts, and imputed with the national circle mean during modeling.
+- **State vs. LSA Granularity:** TRAI separates `Mumbai` from `Maharashtra` and `UP East` from `UP West`, whereas the survey only records state-level labels, yielding **19 mapped telecom circles**.
+- **Association vs. Causation:** Feature importances and SHAP values explain model behavior and statistical association, not causal proof.
+- **Survey Distribution & Model Scope:** Survey trust ratings (~18.5%–22.1% per level) and study years are nearly uniform across categories, limiting predictive signal (low R²). Because tree ensembles cannot extrapolate beyond training bounds, simulator sliders are constrained to the observed dataset range.
+
+---
+
+## 📝 License
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
