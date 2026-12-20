@@ -61,7 +61,12 @@ def train_and_evaluate(data):
         X, y, test_size=0.2, random_state=42
     )
 
-    eval_model = RandomForestRegressor(n_estimators=100, max_depth=5, random_state=42)
+    eval_model = RandomForestRegressor(
+        n_estimators=100,
+        max_depth=5,
+        min_samples_leaf=10,
+        random_state=42,
+    )
     eval_model.fit(X_train, y_train)
     preds = eval_model.predict(X_test)
 
@@ -224,6 +229,9 @@ with tab_map:
     st.subheader("National Telecom Circle Map")
     st.write("Bubble color shows mean speed (Mbps) and bubble size reflects surveyed student count per mapped circle.")
 
+    dark_tiles = st.toggle("Use dark map style", value=True)
+    chosen_style = "carto-darkmatter" if dark_tiles else "carto-positron"
+
     map_df = (
         mapped_df.groupby("lsa", as_index=False)
         .agg(
@@ -253,13 +261,19 @@ with tab_map:
         color="Avg_Regional_Speed_Mbps",
         size="Student_Count",
         color_continuous_scale=px.colors.sequential.Plasma,
-        size_max=28,
-        zoom=4.0,
+        size_max=22,
+        opacity=0.82,
+        zoom=4.2,
         center={"lat": 22.5, "lon": 79.0},
-        map_style="carto-positron",
+        map_style=chosen_style,
         title="19 Mapped Telecom Circles by Mean Speed and Survey Volume",
     )
-    fig_map.update_layout(height=540, margin={"r": 0, "t": 45, "l": 0, "b": 0})
+    fig_map.update_layout(
+        height=540,
+        margin={"r": 0, "t": 45, "l": 0, "b": 0},
+        template="plotly_dark" if dark_tiles else "plotly_white",
+        map_bounds={"west": 64, "east": 100, "south": 5, "north": 38},
+    )
     st.plotly_chart(fig_map, use_container_width=True)
 
 with tab_demo:
