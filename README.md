@@ -2,10 +2,11 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 [![Streamlit App](https://img.shields.io/badge/Streamlit-Live_App-FF4B4B?logo=streamlit&logoColor=white)](https://india-ai-auditor.streamlit.app/)
-![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Random%20Forest%20%7C%20K--Means-green)
+![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Random%20Forest%20%7C%20K--Means%20%7C%20SHAP-green)
+![CI](https://github.com/kyukoten/socio-digital-decoupling-india/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-A comprehensive data engineering and machine learning pipeline that investigates the **Socio-Digital Decoupling hypothesis**: *Is a student's success with Generative AI truly determined by their skill, or is it secretly capped by the physical quality of the 5G/4G infrastructure in their region?* By merging subjective human survey data with live government telecom API data, this project mathematically proves that regional internet infrastructure acts as a primary bottleneck for AI-driven academic success in India.
+An end-to-end data engineering, machine learning, and interactive visualization pipeline investigating the **Socio-Digital Decoupling hypothesis**: *How does a student's academic outcome with Generative AI relate to both their usage habits and the physical quality of 5G/4G telecom infrastructure in their region?* By merging Indian student AI-usage survey data with live **TRAI telecom performance records** harvested from the Govt. of India Open Data API (`data.gov.in`), this project audits regional infrastructure disparities across India through a 4-tab dark-mode policy simulator and offline Explainable AI (XAI) analysis.
 
 ---
 
@@ -13,127 +14,95 @@ A comprehensive data engineering and machine learning pipeline that investigates
 
 **👉 [Try the Live Policy Simulator Here](https://india-ai-auditor.streamlit.app/)**
 
-*An interactive web application built with Streamlit and Plotly allowing policymakers to simulate infrastructure upgrades and predict real-time student grade improvements.*
+*An interactive 4-tab Streamlit and Plotly web application allowing users to run bounded what-if infrastructure simulations, inspect raw TRAI circle speed distributions, explore an interactive dark/light telecom map, review student usage demographics, and verify live model holdout metrics ($R^2$, MAE, RMSE).*
 
+### Overview & What-If Simulator
 ![Dashboard Preview](assets/dashboard_preview.png)
+
+### Interactive National Infrastructure Map (19 Mapped Telecom Circles)
+![Geospatial Map](assets/geospatial_map.png)
+
+### Student AI Usage Demographics
+![Student Usage Tab](assets/student_usage_tab.png)
+
+### Live Model Holdout Evaluation & Data Limitations
+![Model and Limitations Tab](assets/model_limitations_tab.png)
 
 ---
 
 ## ✨ Features
 
-- **Interactive Policy Simulator**: A real-time Streamlit dashboard allowing policymakers to simulate infrastructure upgrades and view predicted academic impacts.
-- **Live API Harvesting**: Automated data extraction from the Govt. of India Open Data platform (`data.gov.in`) with built-in statistical sampling.
-- **Geospatial Data Fusion**: Custom bridging algorithms that map subjective state boundaries to official Telecom LSA (Licensed Service Area) coordinates.
-- **Explainable AI (XAI)**: SHAP (SHapley Additive exPlanations) integration to prove causal inference, rather than just correlation.
-- **Socio-Digital Clustering**: K-Means unsupervised learning to segment students into behavioral archetypes.
+- **4-Tab Dark-Mode Policy Simulator (`app.py`):** Bounded Random Forest what-if simulator (preventing out-of-range tree extrapolation), live KPI cards, toggleable raw TRAI boxplot vs. circle average bar chart, and live 80/20 holdout evaluation metrics ($R^2$, MAE, RMSE), feature importances, and Pearson correlation heatmap.
+- **Live Govt. API Harvesting (`scripts/data_harvester.py`):** Automated paginated REST extraction from `api.data.gov.in` across all 12 months of 2025 (~24,000 telecom records) with request timeouts, HTTP status validation, rate-limit pauses, and `kbps` → `Mbps` normalization.
+- **Geospatial Data Fusion & ETL (`scripts/data_integration.py`):** Normalizes survey state names to official Telecom LSA (Licensed Service Area) circles, flags missing/unmapped states via `State_Imputed`, and engineers an `Infrastructure_Efficiency` metric.
+- **Bounded Interactive Map (`px.scatter_map`):** Interactive dark/light tile toggle (`carto-darkmatter` / `carto-positron`) restricted to Indian geographic bounds, coloring 19 mapped telecom circles by mean speed and sizing bubbles by respondent volume.
+- **Explainable AI (`scripts/ml_model_shap.py`):** TreeSHAP feature attribution on a 7-feature Random Forest Regressor (`n_estimators=100, max_depth=5`) paired with holdout evaluation metrics.
+- **Deterministic K-Means Clustering:** StandardScaler + K-Means (`k=3`) across 4 standardized features (`Avg_Regional_Speed_Mbps`, `Daily_Usage_Hours`, `Trust_in_AI_Tools`, `Impact_on_Grades`) with centroid-sorted cluster labels.
+- **Testing, Containerization & CI:** Pytest unit test suite (`tests/test_pipeline.py`), GitHub Actions CI workflow (`.github/workflows/ci.yml`), and production `Dockerfile`.
+
+---
 
 ## 🛠️ Technology Stack
 
 ### Data Engineering & Backend
-- **Python 3.11** - Core logic and pipeline
-- **Requests** - API harvesting
-- **Pandas & NumPy** - Data manipulation, ETL, and feature engineering
+- **Python 3.11** – Core ETL, modeling, and dashboard logic
+- **Requests** – Paginated REST API harvesting from `data.gov.in`
+- **Pandas & NumPy** – Data cleaning, merging, imputation tracking, and feature engineering
 
-### Machine Learning
-- **Scikit-Learn** - Random Forest Regressor & K-Means Clustering
-- **SHAP** - Causal inference and model explainability
-- **StandardScaler** - Feature scaling
+### Machine Learning & Explainability
+- **Scikit-Learn** – Random Forest Regressor, K-Means Clustering, StandardScaler, train/test evaluation metrics
+- **SHAP** – TreeExplainer feature-attribution analysis
 
 ### Frontend & Visualization
-- **Streamlit** - Interactive dashboard framework
-- **Plotly Express** - Interactive geospatial mapping
-- **Seaborn & Matplotlib** - Statistical data visualization
+- **Streamlit** – Locked dark-theme 4-tab interactive web dashboard
+- **Plotly Express** – Interactive `scatter_map`, boxplots, stacked bars, donut charts, and correlation heatmaps
+- **Seaborn & Matplotlib** – Offline EDA, clustering, and SHAP summary plots
+
+### Engineering & DevOps
+- **Pytest** – Automated unit tests for ETL cleaning, mapping, and schema integrity
+- **GitHub Actions** – Automated syntax checks and test runs on every push
+- **Docker** – Containerized deployment image exposing port `8501`
+
+---
 
 ## 📁 Project Structure
 
 ```text
 socio-digital-decoupling-india/
-|-- assets/                          
+|-- .devcontainer/
+|   |-- devcontainer.json
+|-- .github/
+|   |-- workflows/
+|       |-- ci.yml
+|-- .streamlit/
+|   |-- config.toml
+|-- assets/
 |   |-- dashboard_preview.png
-|   |-- shap_causal_inference.png
 |   |-- geospatial_map.png
-|   |-- state_report_card.png
+|   |-- student_usage_tab.png
+|   |-- model_limitations_tab.png
 |   |-- device_bottleneck_eda.png
+|   |-- state_report_card.png
+|   |-- state_tool_heatmap.png
+|   |-- shap_causal_inference.png
+|   |-- elbow_method.png
 |   |-- cluster_archetypes.png
-|
-|-- data/                            
-|   |-- Students.csv                 
-|   |-- TRAI_Lean_Data_2025.csv      
-|   |-- Integrated_AI_Auditor_Data.csv 
-|
-|-- notebooks/                       
-|   |-- EDA_and_Prototyping.ipynb    
-|
-|-- scripts/                         
-|   |-- data_harvester.py            
-|   |-- data_integration.py          
-|   |-- ml_model_shap.py             
-|
-|-- .gitignore                       
-|-- app.py                           
-|-- LICENSE                          
-|-- README.md                        
-|-- requirements.txt                 
-```
-
-## 🚀 Quick Start
-
-### Prerequisites
-Before you begin, ensure you have installed:
-- **Python** (v3.9 or higher)
-- **pip** (Python package installer)
-
-### 1. Clone the Repository
-```bash
-git clone [https://github.com/YOUR_USERNAME/socio-digital-decoupling-india.git](https://github.com/YOUR_USERNAME/socio-digital-decoupling-india.git)
-cd socio-digital-decoupling-india
-```
-
-### 2. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Run the Dashboard
-```bash
-streamlit run app.py
-```
-*(Note: To run the `data_harvester.py` script from scratch, you must insert your own active API key from data.gov.in).*
-
-## 🧠 Key Algorithms & Methodology
-
-### 1. The Architecture (Multimodal Data Fusion)
-This project avoids static datasets by engineering a custom ETL pipeline:
-1. **The Human Layer (`Students.csv`):** Survey data of 3,600+ Indian students detailing their AI usage hours, device preferences, and subjective grade impact. *(Raw dataset available on [Kaggle](https://www.kaggle.com/datasets/rakeshkapilavai/ai-tool-usage-by-indian-college-students-2025)).*
-2. **The Physical Layer:** Extracting 24,000+ real-time telecom performance records (Mbps speeds).
-3. **The Bridge:** Dynamically joining subjective state locations to official Telecom LSA benchmarks and calculating an `Infrastructure_Efficiency` score.
-
-**The Digital Divide (Exploratory Data Analysis)**
-The EDA proved our hypothesis context: The vast majority of students rely on Mobile Devices for AI, making them entirely dependent on telecom tower speed, which varies massively across regions.
-
-![Device Bottleneck](assets/device_bottleneck_eda.png)
-
-![State Report Card](assets/state_report_card.png)
-
-### 2. Geospatial Mapping of the Digital Divide
-An interactive map grouping states into Telecom Circles to visualize the physical boundaries of digital access.
-
-![Geospatial Map](assets/geospatial_map.png)
-
-### 3. Causal Inference via SHAP
-A **Random Forest Regressor** was trained to predict a student's academic impact. **SHAP** was applied to mathematically prove directionality—demonstrating that upgrading a region's 5G speed directly and positively manipulates academic outcomes.
-
-![SHAP Analysis](assets/shap_causal_inference.png)
-
-### 4. Unsupervised Clustering (Socio-Digital Archetypes)
-A K-Means Clustering algorithm successfully segmented the student population into three distinct archetypes based on infrastructure speed and daily AI usage:
-* **Zone A (The Disconnected):** Low Speed, Low Usage, Negative Grade Impact.
-* **Zone B (The Distracted Elites):** High Speed, Moderate Usage, Negative Grade Impact.
-* **Zone C (The Digital Hustlers):** Low Speed, High Usage, High Grade Impact.
-
-![Elbow Method](assets/elbow_method.png)
-
-![Clustering](assets/cluster_archetypes.png)
-
-## 📝 License
-This project is licensed under the MIT License - see the `LICENSE` file for details.
+|-- data/
+|   |-- Students.csv
+|   |-- TRAI_Lean_Data_2025.csv
+|   |-- Integrated_AI_Auditor_Data.csv
+|-- notebooks/
+|   |-- EDA_and_Prototyping.ipynb
+|-- scripts/
+|   |-- data_harvester.py
+|   |-- data_integration.py
+|   |-- ml_model_shap.py
+|-- tests/
+|   |-- test_pipeline.py
+|-- .dockerignore
+|-- .gitignore
+|-- app.py
+|-- Dockerfile
+|-- LICENSE
+|-- README.md
+|-- requirements.txt
