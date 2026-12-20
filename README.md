@@ -6,7 +6,7 @@
 ![CI](https://github.com/kyukoten/socio-digital-decoupling-india/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-An end-to-end data engineering, machine learning, and interactive visualization pipeline investigating the **Socio-Digital Decoupling hypothesis**: *How does a student's academic outcome with Generative AI relate to both their usage habits and the physical quality of 5G/4G telecom infrastructure in their region?* By merging Indian student AI-usage survey data with live **TRAI telecom performance records** harvested from the Govt. of India Open Data API (`data.gov.in`), this project audits regional infrastructure disparities across India through a 4-tab dark-mode policy simulator and offline Explainable AI (XAI) analysis.
+An end-to-end data engineering, machine learning, and interactive visualization pipeline investigating the **Socio-Digital Decoupling hypothesis**: *Is a student's success with Generative AI truly determined by their usage habits, or is it bottlenecked by the physical quality of 5G/4G telecom infrastructure in their region?* By fusing 3,614 Indian student survey responses with ~24,000 live **TRAI telecom speed records** harvested from the Govt. of India Open Data API (`data.gov.in`), this project audits regional connectivity across India and empirically tests—rather than assumes—how network speed relates to reported academic impact.
 
 ---
 
@@ -14,31 +14,40 @@ An end-to-end data engineering, machine learning, and interactive visualization 
 
 **👉 [Try the Live Policy Simulator Here](https://india-ai-auditor.streamlit.app/)**
 
-*An interactive 4-tab Streamlit and Plotly web application allowing users to run bounded what-if infrastructure simulations, inspect raw TRAI circle speed distributions, explore an interactive dark/light telecom map, review student usage demographics, and verify live model holdout metrics ($R^2$, MAE, RMSE).*
+*An interactive 4-tab dark-mode Streamlit and Plotly web application allowing users to run bounded what-if simulations, inspect raw TRAI speed distributions across telecom circles, explore a national infrastructure map, review student AI usage demographics, and audit live model holdout metrics (R², MAE, RMSE).*
 
-### Overview & What-If Simulator
+### 1. Overview & What-If Simulator
 ![Dashboard Preview](assets/dashboard_preview.png)
 
-### Interactive National Infrastructure Map (19 Mapped Telecom Circles)
+### 2. Regional Speed Baseline (TRAI Data)
+| Speed Spread Across Operators, Technologies & Months | Mean Download Speed by Telecom Circle (Mbps) |
+| :---: | :---: |
+| ![Speed Distribution Boxplot](assets/speed_distribution_boxplot.png) | ![Mean Speed by Telecom Circle](assets/circle_mean_speeds.png) |
+
+### 3. National Infrastructure Map (19 Mapped Telecom Circles)
 ![Geospatial Map](assets/geospatial_map.png)
 
-### Student AI Usage Demographics
-![Student Usage Tab](assets/student_usage_tab.png)
+### 4. Student AI Usage Demographics
+| Total Daily AI Usage Hours by Tool & Device | Distribution of Student Trust in AI (1–5) |
+| :---: | :---: |
+| ![Usage by Tool and Device](assets/usage_by_tool_device.png) | ![Student Trust Distribution](assets/student_trust_distribution.png) |
 
-### Live Model Holdout Evaluation & Data Limitations
-![Model and Limitations Tab](assets/model_limitations_tab.png)
+### 5. Live Model Diagnostics & Correlation Audit
+| Random Forest Feature Importances | Pearson Correlation Matrix |
+| :---: | :---: |
+| ![Random Forest Feature Importances](assets/rf_feature_importances.png) | ![Pearson Correlation Matrix](assets/pearson_correlation_matrix.png) |
 
 ---
 
 ## ✨ Features
 
-- **4-Tab Dark-Mode Policy Simulator (`app.py`):** Bounded Random Forest what-if simulator (preventing out-of-range tree extrapolation), live KPI cards, toggleable raw TRAI boxplot vs. circle average bar chart, and live 80/20 holdout evaluation metrics ($R^2$, MAE, RMSE), feature importances, and Pearson correlation heatmap.
-- **Live Govt. API Harvesting (`scripts/data_harvester.py`):** Automated paginated REST extraction from `api.data.gov.in` across all 12 months of 2025 (~24,000 telecom records) with request timeouts, HTTP status validation, rate-limit pauses, and `kbps` → `Mbps` normalization.
-- **Geospatial Data Fusion & ETL (`scripts/data_integration.py`):** Normalizes survey state names to official Telecom LSA (Licensed Service Area) circles, flags missing/unmapped states via `State_Imputed`, and engineers an `Infrastructure_Efficiency` metric.
-- **Bounded Interactive Map (`px.scatter_map`):** Interactive dark/light tile toggle (`carto-darkmatter` / `carto-positron`) restricted to Indian geographic bounds, coloring 19 mapped telecom circles by mean speed and sizing bubbles by respondent volume.
+- **4-Tab Dark-Mode Policy Simulator (`app.py`):** Bounded Random Forest what-if simulator (preventing out-of-range tree extrapolation), live KPI cards, toggleable raw TRAI boxplot vs. circle mean bar chart, and live 80/20 holdout evaluation metrics (R², MAE, RMSE).
+- **Live Govt. API Harvesting (`scripts/data_harvester.py`):** Automated paginated REST extraction from `api.data.gov.in` across all 12 months of 2025 (~24,000 records) with request timeouts, HTTP status validation, rate-limit pauses, and `kbps` → `Mbps` conversion.
+- **Geospatial Data Fusion & ETL (`scripts/data_integration.py`):** Bridges subjective state labels to official TRAI Telecom LSA (Licensed Service Area) circles, tracks missing/unmapped states via `State_Imputed`, and engineers an `Infrastructure_Efficiency` feature.
+- **Interactive Bounded Map (`px.scatter_map`):** Built with Plotly's modern MapLibre engine featuring a dark/light tile toggle (`carto-darkmatter` / `carto-positron`), geographic bounds locked to India, color-encoded mean speeds, and bubble sizes proportional to surveyed student volume.
 - **Explainable AI (`scripts/ml_model_shap.py`):** TreeSHAP feature attribution on a 7-feature Random Forest Regressor (`n_estimators=100, max_depth=5`) paired with holdout evaluation metrics.
-- **Deterministic K-Means Clustering:** StandardScaler + K-Means (`k=3`) across 4 standardized features (`Avg_Regional_Speed_Mbps`, `Daily_Usage_Hours`, `Trust_in_AI_Tools`, `Impact_on_Grades`) with centroid-sorted cluster labels.
-- **Testing, Containerization & CI:** Pytest unit test suite (`tests/test_pipeline.py`), GitHub Actions CI workflow (`.github/workflows/ci.yml`), and production `Dockerfile`.
+- **Deterministic K-Means Clustering:** StandardScaler + K-Means (`k=3`) across four features with centroid-sorted speed cluster labels.
+- **Testing, Containerization & CI:** Automated Pytest unit test suite (`tests/test_pipeline.py`), GitHub Actions CI workflow (`.github/workflows/ci.yml`), and production `Dockerfile`.
 
 ---
 
@@ -50,7 +59,7 @@ An end-to-end data engineering, machine learning, and interactive visualization 
 - **Pandas & NumPy** – Data cleaning, merging, imputation tracking, and feature engineering
 
 ### Machine Learning & Explainability
-- **Scikit-Learn** – Random Forest Regressor, K-Means Clustering, StandardScaler, train/test evaluation metrics
+- **Scikit-Learn** – Random Forest Regressor, K-Means Clustering, StandardScaler, holdout evaluation metrics
 - **SHAP** – TreeExplainer feature-attribution analysis
 
 ### Frontend & Visualization
@@ -60,7 +69,7 @@ An end-to-end data engineering, machine learning, and interactive visualization 
 
 ### Engineering & DevOps
 - **Pytest** – Automated unit tests for ETL cleaning, mapping, and schema integrity
-- **GitHub Actions** – Automated syntax checks and test runs on every push
+- **GitHub Actions** – Automated syntax verification and test runs on every push
 - **Docker** – Containerized deployment image exposing port `8501`
 
 ---
@@ -79,11 +88,14 @@ socio-digital-decoupling-india/
 |-- assets/
 |   |-- dashboard_preview.png
 |   |-- geospatial_map.png
-|   |-- student_usage_tab.png
-|   |-- model_limitations_tab.png
-|   |-- device_bottleneck_eda.png
-|   |-- state_report_card.png
+|   |-- speed_distribution_boxplot.png
+|   |-- circle_mean_speeds.png
+|   |-- usage_by_tool_device.png
+|   |-- student_trust_distribution.png
+|   |-- rf_feature_importances.png
+|   |-- pearson_correlation_matrix.png
 |   |-- state_tool_heatmap.png
+|   |-- trust_vs_speed.png
 |   |-- shap_causal_inference.png
 |   |-- elbow_method.png
 |   |-- cluster_archetypes.png
@@ -106,3 +118,5 @@ socio-digital-decoupling-india/
 |-- LICENSE
 |-- README.md
 |-- requirements.txt
+
+Licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
